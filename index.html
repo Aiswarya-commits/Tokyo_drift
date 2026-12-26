@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tokyo Drift diecast cars</title>
+<meta name="claude:search" content="Tokyo Drift is a diecast car shop website. It opens on a dark supercar silhouette, and scrolling pulls a cloth cover off a black classic car frame by frame. It has a 3D turntable, a searchable catalogue of model cars, a page for each car with a 3D viewer and details, and a cart. Dark film opening, then warm brown fading to deep green throughout.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Tokyo Drift sells diecast model cars. Scroll to pull the cover off, then turn every car round in 3D.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#catalog">Skip to all cars</a>
+<header class="nav">
+  <a class="logo" href="#top" aria-label="Tokyo Drift, back to top"><b>Tokyo</b> <i>Drift</i></a>
+  <nav aria-label="Main"><a href="#turntable">Turntable</a><a class="keep" href="#catalog">All cars</a><a href="#scales">Scales</a></nav>
+  <button id="cartOpen" class="cartbtn">Cart <span id="cartCount">0</span></button>
+</header>
+
+<main id="top" class="view">
+  <section class="film" id="film" aria-label="Opening film">
+    <div class="pin">
+      <img class="still" src="hero.webp" alt="">
+      <canvas id="screen" aria-hidden="true"></canvas>
+      <h1 class="sr">Tokyo Drift</h1>
+      <div class="beat first" data-in="-1" data-out=".07"><p>Diecast model cars, from pocket-size 1:64 to shelf-size 1:18.</p><div class="go"><a class="btn" href="#catalog">Explore all cars</a><p class="cue">Scroll to pull the cover off</p></div></div>
+      <div class="beat" data-in=".25" data-out=".4"><h2>Something’s parked in&nbsp;the&nbsp;dark.</h2></div>
+      <div class="beat" data-in=".47" data-out=".64"><h2>Give the cover a&nbsp;pull.</h2></div>
+      <div class="beat last" data-in=".86" data-out="2"><h2>Lights on.<br>Yours to&nbsp;keep.</h2><a class="btn" href="#catalog">Explore all cars</a></div>
+      <div class="load" id="load"><span id="loadText">Loading the film</span><i><b id="loadBar"></b></i></div>
+    </div>
+  </section>
+
+  <section class="table" id="turntable">
+    <div class="slot" id="homeSlot"><div class="stage" id="stage">
+      <p class="ghost" aria-hidden="true">ドリフト</p>
+      <canvas id="stage3d" tabindex="0" role="img" aria-label="3D model. Drag, or use the arrow keys, to turn it."></canvas>
+      <p class="hint" id="hint">Drag to turn it round</p>
+    </div></div>
+    <div class="spec">
+      <div><h2 id="sName"></h2><p id="sNote"></p></div>
+      <div><p class="lab" id="paintName"></p><div class="paints" id="paints" role="group" aria-label="Paint"></div></div>
+      <dl><div><dt>Scale</dt><dd id="sScale"></dd></div><div><dt>Length</dt><dd id="sLen"></dd></div></dl>
+      <div class="buy"><strong id="sPrice"></strong><button class="btn dark" id="sAdd">Add to cart</button></div>
+    </div>
+    <div class="picker" id="picker" role="group" aria-label="Choose a car for the turntable"></div>
+  </section>
+
+  <section class="cars" id="cars">
+    <div class="head"><h2>New arrivals</h2><p>Sample cars and prices. Select a car to see it in 3D with all its details.</p></div>
+    <div class="grid" id="grid"></div>
+    <p class="more"><a class="btn" href="#catalog">Explore all cars</a></p>
+  </section>
+
+  <section class="scales" id="scales">
+    <h2>One car, four sizes</h2>
+    <p>The scale tells you how many times smaller the model is than the real thing. Here is a 4.5 metre car at each scale, drawn in proportion.</p>
+    <div class="sizes" id="sizes"></div>
+  </section>
+</main>
+
+<main id="viewCatalog" class="view page" hidden>
+  <div class="head"><h1 tabindex="-1">All cars</h1>
+    <label class="search" for="find"><span class="sr">Search the cars</span><input id="find" type="search" placeholder="Search by name, type or colour" autocomplete="off"></label></div>
+  <div class="tools">
+    <div class="picks"><label for="fScale">Scale <select id="fScale"></select></label><label for="fKind">Type <select id="fKind"></select></label><label for="fPrice">Price <select id="fPrice"></select></label></div>
+    <div class="chips" id="fStock" role="group" aria-label="Availability"></div>
+    <label for="sort">Sort by <select id="sort"><option value="">Featured</option><option value="up">Price, low to high</option><option value="down">Price, high to low</option><option value="big">Largest scale first</option><option value="az">Name, A to Z</option></select></label></div>
+  <p class="count"><span id="count" role="status"></span> <button id="clear" hidden>Clear filters</button></p>
+  <div class="grid four" id="all"></div>
+  <p class="more"><button class="btn" id="seeMore">See more cars</button></p>
+</main>
+
+<main id="viewCar" class="view page car" hidden>
+  <div class="split">
+    <div class="look"><a class="back" href="#catalog" id="back">Back to all cars</a><div class="slot" id="carSlot"></div>
+      <div class="angles" id="angles" role="group" aria-label="View from"></div><button class="full" id="full">Full screen</button></div>
+    <div class="info">
+      <div class="words">
+        <p class="tags" id="cTags"></p><h1 id="cName" tabindex="-1"></h1><p class="about" id="cAbout"></p>
+        <div><p class="lab" id="cPaintName"></p><div class="paints" id="cPaints" role="group" aria-label="Paint"></div></div>
+        <h2>Details</h2><dl class="facts" id="cFacts"></dl>
+        <h2>How big is it?</h2><div class="size" id="cSize"><div id="cBox"><canvas id="cSide"></canvas><span id="cLen"></span></div><div class="coin"><i>₹10</i><span>27 mm coin</span></div></div>
+      </div>
+      <div class="bar"><div class="barTop"><p><strong id="cPrice"></strong><span id="cStock"></span></p><div class="qty" id="cQty"><button class="n" data-d="-1" aria-label="One fewer">−</button><span id="cN" role="status">1</span><button class="n" data-d="1" aria-label="One more">+</button></div></div>
+        <button class="btn" id="cAdd">Add to cart</button></div>
+    </div>
+  </div>
+  <section class="also"><h2>You may also like</h2><div class="grid four" id="also"></div></section>
+</main>
+
+<footer>
+  <p class="big" aria-hidden="true">東京ドリフト</p>
+  <div><a class="logo" href="#top"><b>Tokyo</b> <i>Drift</i></a><nav aria-label="Footer"><a href="#turntable">Turntable</a><a href="#catalog">All cars</a><a href="#scales">Scales</a></nav><p>Diecast model cars. Collectibles, not toys for small children.</p></div>
+</footer>
+
+<div class="shade" id="shade" hidden></div>
+<aside class="cart" id="cart" role="dialog" aria-modal="true" aria-labelledby="cartTitle" inert>
+  <div class="ctop"><h2 id="cartTitle">Your cart</h2><button id="cartClose">Close</button></div>
+  <div class="lines" id="lines"></div>
+  <div class="cbot"><p class="tot"><span>Total</span><strong id="total"></strong></p><button class="btn" id="checkout">Check out</button><p class="msg" id="msg" role="status"></p></div>
+</aside>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="film.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="cars.js"></script>
+<script src="photocar.js"></script>
+<script src="products.js"></script>
+<script src="shop.js"></script>
+</body>
+</html>
