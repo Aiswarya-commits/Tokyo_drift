@@ -28,7 +28,7 @@
     const tr = make(document.createElement('canvas'), true), ts = new T.Scene; ts.environment = studio(tr); lights(ts);
     const cam = new T.PerspectiveCamera(24, 4 / 3, .1, 60), ortho = new T.OrthographicCamera(-1, 1, 1, -1, .1, 60);
     shot = (cv, p, paint = 0, yaw = .62, side) => {
-      if (p.photo) return PhotoCar.still(cv, p, PhotoCar.LAST * (1 - Math.cos(yaw - .62)) / 2);   // hovering plays the photo frames
+      if (p.photo) return PhotoCar.still(cv, p, PhotoCar.hover(p, yaw));   // hovering plays the photo frames
       const w = Math.max(2, Math.round((cv.clientWidth || 160) * Math.min(2, devicePixelRatio || 1))), h = Math.round(w * (cv.clientHeight / cv.clientWidth || .75)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h }
       tr.setSize(w, h, false); const car = get(p), was = car.paint.color.clone(), home = car.parent, y0 = car.rotation.y, pos = car.position.clone(); car.paint.color.copy(hex(p.paints[paint][1]));
       const sh = shadow(p), pivot = new T.Group; car.position.set(0, 0, 0); car.rotation.y = 0; pivot.add(car, sh); pivot.rotation.y = -yaw; ts.add(pivot); let c = cam;
@@ -53,7 +53,7 @@
       raf = 0; const dt = Math.min(.05, (ms - last) / 1000 || .016); last = ms;
       if (aim !== null) { yaw += (aim - yaw) * (calm ? 1 : Math.min(1, dt * 6)); if (Math.abs(aim - yaw) < .003) aim = null; idle = -5 } else if (!drag) { yaw += v * dt; v *= Math.exp(-dt * 2.4); idle += dt; if (!calm && idle > 1.2) yaw += dt * .22 * Math.min(1, idle - 1.2) }
       if (t < 1) { t = Math.min(1, t + dt / .75); const e = 1 - (1 - t) ** 3; now.position.set((1 - e) * 5.5, 0, (1 - e) * -2.2); now.rotation.y = (1 - e) * -1.5; if (old) { old.position.set(-e * e * 7, 0, -e * 2); old.rotation.y = e * 1.1; if (t === 1) { turn.remove(old); old = null } } }
-      if (now.film) { yaw = now.run(dt, !!drag) - scrollYaw; pitch = .17 } turn.rotation.y = yaw + scrollYaw; for (const g of [now, old]) if (g && g.face) g.face(turn.rotation.y); const d = 11.6 / Math.min(1, c.aspect / 1.12); c.position.set(0, Math.sin(pitch) * d + .6, Math.cos(pitch) * d); c.lookAt(0, .42, 0); r.render(s, c);
+      if (now.film) { yaw = now.run(dt, !!drag) - scrollYaw; pitch = now.film.pitch } turn.rotation.y = yaw + scrollYaw; for (const g of [now, old]) if (g && g.face) g.face(turn.rotation.y); const d = 11.6 / Math.min(1, c.aspect / 1.12); c.position.set(0, Math.sin(pitch) * d + .6, Math.cos(pitch) * d); c.lookAt(0, .42, 0); r.render(s, c);
       if (drag || aim !== null || t < 1 || Math.abs(v) > .01 || !calm) kick();
     };
     look = a => { if (filmOn()) { filmOn().seek(a); return kick() } const now = yaw + scrollYaw; aim = yaw + Math.atan2(Math.sin(a - now), Math.cos(a - now)); v = 0; pitch = .2; kick() };
@@ -62,7 +62,7 @@
     cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY }; v = 0; aim = null; cv.setPointerCapture(e.pointerId); $('hint').classList.add('off'); kick() });
     cv.addEventListener('pointermove', e => { if (!drag) return; const dx = (e.clientX - drag.x) * .008; if (now.film) now.film.nudge(dx * 9); yaw += dx; v = v * .6 + dx * 60 * .4; pitch = Math.min(1.1, Math.max(.04, pitch + (e.clientY - drag.y) * .004)); drag = { x: e.clientX, y: e.clientY } });
     for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => { drag = null; idle = 0; kick() });
-    cv.addEventListener('keydown', e => { const k = { ArrowLeft: -.2, ArrowRight: .2 }[e.key], q = { ArrowUp: .08, ArrowDown: -.08 }[e.key]; if (k || q) { e.preventDefault(); if (now.film) now.film.seek(Math.min(PhotoCar.LAST, Math.max(0, Math.round(now.film.f + (k || 0) * 20)))); yaw += k || 0; pitch = Math.min(1.1, Math.max(.04, pitch + (q || 0))); idle = 0; kick() } });
+    cv.addEventListener('keydown', e => { const k = { ArrowLeft: -.2, ArrowRight: .2 }[e.key], q = { ArrowUp: .08, ArrowDown: -.08 }[e.key]; if (k || q) { e.preventDefault(); if (now.film) now.film.seek(Math.min(PhotoCar.last(byId(state.car)), Math.max(0, Math.round(now.film.f + (k || 0) * 20)))); yaw += k || 0; pitch = Math.min(1.1, Math.max(.04, pitch + (q || 0))); idle = 0; kick() } });
     if (!calm) addEventListener('scroll', () => { const b = cv.getBoundingClientRect(); scrollYaw = Math.max(-1, Math.min(1, b.top / innerHeight)) * 1.6 }, { passive: true });
     const seeStage = new IntersectionObserver(e => { seen = e[0].isIntersecting; kick() }, { rootMargin: '100px' }), stageSize = new ResizeObserver(frame); seeStage.observe(cv); stageSize.observe(cv);
     show(true);
@@ -77,7 +77,7 @@
     document.querySelectorAll('#picker button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === p.id)); save();
   };
   const pick = (id, first) => { if (id !== state.car) { state.car = id; state.paint = 0 } panel(); show(first) };
-  $('picker').innerHTML = PRODUCTS.slice(0, 9).map(p => `<button data-id="${p.id}"><canvas></canvas>${p.short || p.name}</button>`).join('');
+  $('picker').innerHTML = PRODUCTS.slice(0, 10).map(p => `<button data-id="${p.id}"><canvas></canvas>${p.short || p.name}</button>`).join('');
   $('picker').onclick = e => { const b = e.target.closest('button'); if (b) pick(b.dataset.id) };
   for (const id of ['paints', 'cPaints']) $(id).onclick = e => { const b = e.target.closest('button'); if (b) { state.paint = +b.dataset.i; panel(); repaint(); carPictures(); $(id).children[state.paint].focus({ preventScroll: true }) } };
   $('sAdd').onclick = () => add(state.car, state.paint);
@@ -127,7 +127,7 @@
   // ---------- one car's page
   let many = 1; const sides = [['Front', -.95], ['Side', 0], ['Rear', .85]];
   const carPictures = () => { if ($('viewCar').hidden) return; const p = byId(state.car); if (p.photo) return $('angles').querySelectorAll('canvas').forEach((c, i) => PhotoCar.still(c, p, p.photo.views[i][1])); $('angles').querySelectorAll('canvas').forEach((c, i) => shot(c, p, state.paint, -sides[i][1])); shot($('cSide'), p, state.paint, 0, true) };
-  $('angles').innerHTML = sides.map(([n], i) => `<button data-i="${i}"><canvas></canvas>${n}</button>`).join('');
+  const angleButtons = p => $('angles').innerHTML = (p.photo?.views || sides).map(([n], i) => `<button data-i="${i}"><canvas></canvas>${n}</button>`).join('');
   $('angles').onclick = e => { const b = e.target.closest('button'); if (b) look((byId(state.car).photo?.views || sides)[b.dataset.i][1]) };
   const amount = n => { many = Math.max(1, Math.min(10, n)); $('cN').textContent = many };
   $('cQty').onclick = e => { const b = e.target.closest('button'); if (b) amount(many + +b.dataset.d) };
@@ -135,7 +135,7 @@
   if (document.fullscreenEnabled) { $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.querySelector('.look').requestFullscreen().catch(() => { $('full').hidden = true }); document.addEventListener('fullscreenchange', () => $('full').textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen') } else $('full').hidden = true;
   const carPage = p => {
     const no = p.stock === false, k = 1000 / div(p.scale), size = x => Math.round(x * k) + ' mm';
-    $('angles').querySelectorAll('button').forEach((b, i) => b.lastChild.textContent = (p.photo?.views || sides)[i][0]);
+    angleButtons(p);
     $('cTags').textContent = (p.brand ? p.brand + ', ' : '') + p.kind + ', scale ' + p.scale; $('cName').textContent = p.name; $('cAbout').textContent = p.about || p.note; $('cPrice').textContent = rs(p.price); $('cStock').textContent = no ? 'Out of stock' : 'In stock'; $('cStock').className = no ? 'out' : '';
     $('cAdd').disabled = no; $('cAdd').textContent = no ? 'Out of stock' : 'Add to cart'; $('cQty').hidden = no; amount(1);
     $('cFacts').innerHTML = (p.facts || [['Type', p.kind], ['Scale', p.scale], ['Length', size(real(p))], ['Width', size(p.car.w * 2)], ['Height', size(p.car.cabin.h)], ['Paint choices', p.paints.map(x => x[0]).join(', ')], ['Product code', 'TD-' + String(PRODUCTS.filter(x => !x.code).indexOf(p) + 1).padStart(3, '0')]]).map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
