@@ -53,7 +53,7 @@
       raf = 0; const dt = Math.min(.05, (ms - last) / 1000 || .016); last = ms;
       if (aim !== null) { yaw += (aim - yaw) * (calm ? 1 : Math.min(1, dt * 6)); if (Math.abs(aim - yaw) < .003) aim = null; idle = -5 } else if (!drag) { yaw += v * dt; v *= Math.exp(-dt * 2.4); idle += dt; if (!calm && idle > 1.2) yaw += dt * .22 * Math.min(1, idle - 1.2) }
       if (t < 1) { t = Math.min(1, t + dt / .75); const e = 1 - (1 - t) ** 3; now.position.set((1 - e) * 5.5, 0, (1 - e) * -2.2); now.rotation.y = (1 - e) * -1.5; if (old) { old.position.set(-e * e * 7, 0, -e * 2); old.rotation.y = e * 1.1; if (t === 1) { turn.remove(old); old = null } } }
-      if (now.film) { yaw = now.run(dt, !!drag) - scrollYaw; pitch = now.film.pitch } turn.rotation.y = yaw + scrollYaw; for (const g of [now, old]) if (g && g.face) g.face(turn.rotation.y); const d = 11.6 / Math.min(1, c.aspect / 1.12); c.position.set(0, Math.sin(pitch) * d + .6, Math.cos(pitch) * d); c.lookAt(0, .42, 0); r.render(s, c);
+      if (now.film) { yaw = now.run(dt, !!drag) - scrollYaw; pitch = now.film.pitch } turn.rotation.y = yaw + scrollYaw; for (const g of [now, old]) if (g && g.face) g.face(turn.rotation.y); const d = 11.6 / Math.min(1, c.aspect / 1.12) * (now.film ? 1 + Math.max(0, pitch - .8) * .22 : 1); c.position.set(0, Math.sin(pitch) * d + .6, Math.cos(pitch) * d); c.lookAt(0, .42, 0); r.render(s, c);
       if (drag || aim !== null || t < 1 || Math.abs(v) > .01 || !calm) kick();
     };
     look = a => { if (filmOn()) { filmOn().seek(a); return kick() } const now = yaw + scrollYaw; aim = yaw + Math.atan2(Math.sin(a - now), Math.cos(a - now)); v = 0; pitch = .2; kick() };
@@ -77,7 +77,7 @@
     document.querySelectorAll('#picker button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === p.id)); save();
   };
   const pick = (id, first) => { if (id !== state.car) { state.car = id; state.paint = 0 } panel(); show(first) };
-  $('picker').innerHTML = PRODUCTS.slice(0, 10).map(p => `<button data-id="${p.id}"><canvas></canvas>${p.short || p.name}</button>`).join('');
+  $('picker').innerHTML = PRODUCTS.slice(0, 12).map(p => `<button data-id="${p.id}"><canvas></canvas>${p.short || p.name}</button>`).join('');
   $('picker').onclick = e => { const b = e.target.closest('button'); if (b) pick(b.dataset.id) };
   for (const id of ['paints', 'cPaints']) $(id).onclick = e => { const b = e.target.closest('button'); if (b) { state.paint = +b.dataset.i; panel(); repaint(); carPictures(); $(id).children[state.paint].focus({ preventScroll: true }) } };
   $('sAdd').onclick = () => add(state.car, state.paint);
@@ -89,7 +89,7 @@
   document.querySelectorAll('#picker button').forEach(b => picture(b.firstChild, () => shot(b.firstChild, byId(b.dataset.id), 0, .62)));
 
   // ---------- cards, shared by home, catalogue and car pages
-  const card = p => { const no = p.stock === false; return `<article class="card" data-id="${p.id}"><a class="see" href="#car-${p.id}"><canvas></canvas><h3>${p.name}</h3></a><p>${p.note}</p><div class="row"><strong>${rs(p.price)}</strong><span class="sc">${p.scale}</span><button class="add" ${no ? 'disabled' : ''} aria-label="${no ? p.name + ' is out of stock' : 'Add ' + p.name + ' to cart'}">${no ? 'Out of stock' : 'Add to cart'}</button></div></article>` };
+  const card = p => { const no = p.stock === false; return `<article class="card" data-id="${p.id}"><a class="see" href="#car-${p.id}"><canvas></canvas><h3>${p.title || p.name}</h3></a><p>${p.note}</p><div class="row"><strong>${rs(p.price)}</strong><span class="sc">${p.scale}</span><button class="add" ${no ? 'disabled' : ''} aria-label="${no ? p.name + ' is out of stock' : 'Add ' + p.name + ' to cart'}">${no ? 'Out of stock' : 'Add to cart'}</button></div></article>` };
   const cards = (box, a) => {
     box.innerHTML = a.map(card).join('');
     box.querySelectorAll('.card').forEach(el => {
@@ -136,7 +136,7 @@
   const carPage = p => {
     const no = p.stock === false, k = 1000 / div(p.scale), size = x => Math.round(x * k) + ' mm';
     angleButtons(p);
-    $('cTags').textContent = (p.brand ? p.brand + ', ' : '') + p.kind + ', scale ' + p.scale; $('cName').textContent = p.name; $('cAbout').textContent = p.about || p.note; $('cPrice').textContent = rs(p.price); $('cStock').textContent = no ? 'Out of stock' : 'In stock'; $('cStock').className = no ? 'out' : '';
+    $('cTags').textContent = (p.brand ? p.brand + ', ' : '') + p.kind + ', scale ' + p.scale; $('cName').textContent = p.name; $('cName').style.fontSize = p.name.length > 60 ? 'clamp(26px,2.5vw,36px)' : ''; $('cAbout').textContent = p.about || p.note; $('cPrice').textContent = rs(p.price); $('cStock').textContent = no ? 'Out of stock' : 'In stock'; $('cStock').className = no ? 'out' : '';
     $('cAdd').disabled = no; $('cAdd').textContent = no ? 'Out of stock' : 'Add to cart'; $('cQty').hidden = no; amount(1);
     $('cFacts').innerHTML = (p.facts || [['Type', p.kind], ['Scale', p.scale], ['Length', size(real(p))], ['Width', size(p.car.w * 2)], ['Height', size(p.car.cabin.h)], ['Paint choices', p.paints.map(x => x[0]).join(', ')], ['Product code', 'TD-' + String(PRODUCTS.filter(x => !x.code).indexOf(p) + 1).padStart(3, '0')]]).map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
     $('cSize').hidden = $('cSize').previousElementSibling.hidden = !!p.photo;

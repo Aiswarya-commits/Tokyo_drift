@@ -15,6 +15,13 @@
   uniform sampler2D A,B,K,H,M,T;uniform float mixAB,k,hero,heroZ,lamp,rise,time;uniform vec4 fit,hfit;uniform vec2 ptr,res;uniform float feather;
   float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
   float edge(vec2 u,float s){vec2 e=smoothstep(vec2(0.),vec2(s),u)*smoothstep(vec2(0.),vec2(s),1.-u);return e.x*e.y;}
+  vec3 film(vec2 q){vec3 c=mix(texture2D(A,q).rgb,texture2D(B,q).rgb,mixAB);return k>0.?mix(c,texture2D(K,q).rgb,k):c;}
+  vec3 floorFill(vec2 q){                                                    // covers the small star with the floor around it; the video files are untouched
+    vec3 c=film(q); vec2 px=vec2(1920.,1080.),s=vec2(1740.,900.)/px,d=(q-s)*px; float far=abs(d.x)+abs(d.y),R=50.;
+    if(far<R){ vec4 w=1./vec4(R+d.x,R-d.x,R+d.y,R-d.y);
+      vec3 f=film(vec2(s.x-R/px.x,q.y))*w.x+film(vec2(s.x+R/px.x,q.y))*w.y+film(vec2(q.x,s.y-R/px.y))*w.z+film(vec2(q.x,s.y+R/px.y))*w.w;
+      c=mix(f/(w.x+w.y+w.z+w.w),c,smoothstep(41.,R,far)); }
+    return c; }
   void main(){
     vec3 c=vec3(0.);
     if(hero<1.){
@@ -22,8 +29,7 @@
       float car=exp(-pow(length((u-vec2(.5,.58))*vec2(1.25,2.1)),4.)*3.);      // the car sits nearer than the wall
       u-=ptr*(.0035+.0095*car);
       float f=mix(1.,edge(u,.16),feather); vec2 q=clamp(u,.001,.999);
-      vec3 a=texture2D(A,q).rgb,b=texture2D(B,q).rgb; c=mix(a,b,mixAB);
-      if(k>0.)c=mix(c,texture2D(K,q).rgb,k);
+      c=floorFill(q);
       c*=f*hero_in;
     }
     if(hero>0.){
